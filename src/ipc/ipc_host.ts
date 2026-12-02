@@ -25,6 +25,7 @@ import { registerVersionPreviewWindowInterestHandlers } from "./handlers/version
 import { registerLanguageModelHandlers } from "./handlers/language_model_handlers";
 import { registerReleaseNoteHandlers } from "./handlers/release_note_handlers";
 import { registerImportHandlers } from "./handlers/import_handlers";
+import { registerSiteworksHandlers } from "./handlers/siteworks_handlers";
 import { registerSessionHandlers } from "./handlers/session_handlers";
 import { registerProHandlers } from "./handlers/pro_handlers";
 import { registerContextPathsHandlers } from "./handlers/context_paths_handlers";
@@ -93,6 +94,7 @@ export function registerIpcHandlers() {
   registerLanguageModelHandlers();
   registerReleaseNoteHandlers();
   registerImportHandlers();
+  registerSiteworksHandlers();
   registerSessionHandlers();
   registerProHandlers();
   registerContextPathsHandlers();

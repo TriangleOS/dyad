@@ -1,0 +1,102 @@
+# Builds unsigned Siteworks Desktop installers and publishes them as a GitHub Release.
+# Public repo + standard GitHub-hosted runners = no Actions charge.
+name: Siteworks Desktop release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: siteworks-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - { name: "windows", image: "windows-2022" }
+          - { name: "macos", image: "macos-latest" }
+          - { name: "linux", image: "ubuntu-22.04" }
+    runs-on: ${{ matrix.os.image }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: v24.13.1
+          package-manager-cache: false
+      - run: npm install -g npm@11.8.0
+      - run: npm ci
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Use clang 18 for Linux native rebuilds
+        if: matrix.os.name == 'linux'
+        run: |
+          sudo install -d -m 0755 /etc/apt/keyrings
+          wget -qO /tmp/llvm.key https://apt.llvm.org/llvm-snapshot.gpg.key
+          gpg --dearmor /tmp/llvm.key
+          sudo install -m 0644 /tmp/llvm.key.gpg /etc/apt/keyrings/apt.llvm.org.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/apt.llvm.org.gpg] https://apt.llvm.org/jammy/ llvm-toolchain-jammy-18 main" | sudo tee /etc/apt/sources.list.d/llvm18.list
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/llvm18.list" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y clang-18 rpm
+          echo "CC=clang-18" >> "$GITHUB_ENV"
+          echo "CXX=clang++-18" >> "$GITHUB_ENV"
+      - name: Make installers (unsigned)
+        run: npm run make
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: siteworks-desktop-${{ matrix.os.name }}
+          path: |
+            out/make/**/*.exe
+            out/make/**/*.nupkg
+            out/make/**/RELEASES
+            out/make/**/*.zip
+            out/make/**/*.deb
+            out/make/**/*.rpm
+            out/make/**/*.AppImage
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          path: dist-artifacts
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="siteworks-v${VERSION}-${GITHUB_RUN_NUMBER}"
+          mkdir -p upload
+          # Flatten and give every file a unique, readable name.
+          find dist-artifacts -type f | while read -r f; do
+            os=$(echo "$f" | cut -d/ -f2 | sed 's/siteworks-desktop-//')
+            base=$(basename "$f")
+            [ "$base" = "RELEASES" ] && base="RELEASES-${os}"
+            cp "$f" "upload/Siteworks-Desktop-${os}-${base}"
+          done
+          cat > notes.md <<'NOTES'
+          Siteworks Desktop, TriangleOS's build of Dyad with the Siteworks quick-site form and Export for Plesk.
+
+          These installers are **not code-signed**:
+          - **Windows**: SmartScreen shows "Windows protected your PC". Click **More info → Run anyway**.
+          - **macOS**: unzip, then right-click the app and choose **Open** (or System Settings → Privacy & Security → **Open Anyway**).
+          - **Linux**: use the .deb, .rpm or AppImage (`chmod +x` first).
+
+          Add a free Google AI Studio key in Settings → AI providers to build sites at no cost.
+          NOTES
+          gh release create "$TAG" upload/* --title "Siteworks Desktop ${VERSION} (build ${GITHUB_RUN_NUMBER})" --notes-file notes.md --target "$GITHUB_SHA"

@@ -663,7 +663,10 @@ export async function onReady() {
   });
 
   logger.info("Auto-update enabled=", settings.enableAutoUpdate);
-  if (settings.enableAutoUpdate) {
+  // Siteworks Desktop: upstream Dyad's update feed would replace this build with
+  // plain Dyad, so updates come from TriangleOS/dyad GitHub Releases by hand.
+  const SITEWORKS_DESKTOP = true;
+  if (settings.enableAutoUpdate && !SITEWORKS_DESKTOP) {
     // Technically we could just pass the releaseChannel directly to the host,
     // but this is more explicit and falls back to stable if there's an unknown
     // release channel.

@@ -207,24 +207,27 @@ const config: ForgeConfig = {
     ],
     icon: "./assets/icon/logo",
 
-    osxSign: isEndToEndTestBuild
-      ? undefined
-      : ({
-          identity: process.env.APPLE_TEAM_ID,
-          // Surface the actual signing error instead of silently continuing
-          // (@electron/packager defaults continueOnError to true, which masks failures)
-          continueOnError: false,
-          // Skip provisioning profile search (not needed for Developer ID distribution,
-          // and the cwd scan crashes on broken symlinks like CLAUDE.md)
-          preEmbedProvisioningProfile: false,
-        } as Record<string, unknown>),
-    osxNotarize: isEndToEndTestBuild
-      ? undefined
-      : {
-          appleId: process.env.APPLE_ID!,
-          appleIdPassword: process.env.APPLE_PASSWORD!,
-          teamId: process.env.APPLE_TEAM_ID!,
-        },
+    // Siteworks Desktop releases are unsigned unless Apple credentials are supplied.
+    osxSign:
+      isEndToEndTestBuild || !process.env.APPLE_TEAM_ID
+        ? undefined
+        : ({
+            identity: process.env.APPLE_TEAM_ID,
+            // Surface the actual signing error instead of silently continuing
+            // (@electron/packager defaults continueOnError to true, which masks failures)
+            continueOnError: false,
+            // Skip provisioning profile search (not needed for Developer ID distribution,
+            // and the cwd scan crashes on broken symlinks like CLAUDE.md)
+            preEmbedProvisioningProfile: false,
+          } as Record<string, unknown>),
+    osxNotarize:
+      isEndToEndTestBuild || !process.env.APPLE_TEAM_ID
+        ? undefined
+        : {
+            appleId: process.env.APPLE_ID!,
+            appleIdPassword: process.env.APPLE_PASSWORD!,
+            teamId: process.env.APPLE_TEAM_ID!,
+          },
     asar: {
       // Native modules and node-pty helper binaries must be loadable from disk.
       unpackDir:
@@ -278,7 +281,7 @@ const config: ForgeConfig = {
       name: "@electron-forge/publisher-github",
       config: {
         repository: {
-          owner: "dyad-sh",
+          owner: "TriangleOS",
           name: "dyad",
         },
         draft: true,
