@@ -24,7 +24,7 @@ jobs:
       matrix:
         os:
           - { name: "windows", image: "windows-2022" }
-          - { name: "macos", image: "macos-latest" }
+          - { name: "macos", image: "macos-26-intel" }
           - { name: "linux", image: "ubuntu-22.04" }
     runs-on: ${{ matrix.os.image }}
     timeout-minutes: 90
