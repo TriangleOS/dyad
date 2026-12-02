@@ -6,6 +6,8 @@ name: Siteworks Desktop release
 on:
   push:
     tags: ["siteworks-v*"]
+    # Pushing to this branch publishes a new release too.
+    branches: ["siteworks-release"]
   workflow_dispatch:
 
 permissions:
