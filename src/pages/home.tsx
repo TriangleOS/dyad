@@ -15,6 +15,7 @@ import { PrivacyBanner } from "@/components/TelemetryBanner";
 import { INSPIRATION_PROMPTS } from "@/prompts/inspiration_prompts";
 
 import { ImportAppButton } from "@/components/ImportAppButton";
+import { QuickSiteForm } from "@/components/siteworks/QuickSiteForm";
 import { FeaturedAppShowcase } from "@/components/FeaturedAppShowcase";
 import { Button } from "@/components/ui/button";
 
@@ -208,6 +209,20 @@ export default function HomePage() {
               )}
             </div>
           </div>
+          <QuickSiteForm
+            disabled={isCheckingProviders}
+            onBuild={(prompt) =>
+              sendFirstPrompt({
+                type: "SUBMIT",
+                payload: {
+                  prompt,
+                  attachments: [],
+                  chatMode: homeSubmitChatMode,
+                  isChatModeExplicit: hasManuallySelectedChatMode,
+                },
+              })
+            }
+          />
           <HomeChatInput
             onSubmit={handleSubmit}
             disabled={isCheckingProviders}

@@ -47,6 +47,7 @@ import { promptContracts } from "../types/prompts";
 import { templateContracts } from "../types/templates";
 import { proposalContracts } from "../types/proposals";
 import { importContracts } from "../types/import";
+import { siteworksContracts } from "../types/siteworks";
 import { helpContracts, helpStreamContract } from "../types/help";
 import { capacitorContracts } from "../types/capacitor";
 import { contextContracts } from "../types/context";
@@ -140,6 +141,7 @@ export const VALID_INVOKE_CHANNELS = [
   ...getInvokeChannels(templateContracts),
   ...getInvokeChannels(proposalContracts),
   ...getInvokeChannels(importContracts),
+  ...getInvokeChannels(siteworksContracts),
   ...getInvokeChannels(helpContracts),
   ...getInvokeChannels(capacitorContracts),
   ...getInvokeChannels(contextContracts),

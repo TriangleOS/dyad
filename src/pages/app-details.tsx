@@ -47,6 +47,7 @@ import { RepositoryConnector } from "@/components/RepositoryConnector";
 import { SupabaseConnector } from "@/components/SupabaseConnector";
 import { NeonConnector } from "@/components/NeonConnector";
 import { showError, showSuccess } from "@/lib/toast";
+import { PleskExportButton } from "@/components/siteworks/PleskExportButton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Label } from "@/components/ui/label";
 import { Info, Loader2 } from "lucide-react";
@@ -624,6 +625,7 @@ export default function AppDetailsPage() {
             Open in Chat
             <MessageCircle className="h-4 w-4" />
           </Button>
+          {appId && <PleskExportButton appId={appId} />}
           <div className="border border-gray-200 rounded-md p-4">
             <RepositoryConnector appId={appId} folderName={selectedApp.path} />
             {selectedApp.githubOrg && selectedApp.githubRepo && appId && (

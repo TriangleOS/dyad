@@ -75,6 +75,7 @@ export { promptContracts } from "./prompts";
 export { templateContracts } from "./templates";
 export { proposalContracts } from "./proposals";
 export { importContracts } from "./import";
+export { siteworksContracts } from "./siteworks";
 export { helpContracts, helpStreamContract } from "./help";
 export { capacitorContracts } from "./capacitor";
 export { contextContracts } from "./context";
@@ -142,6 +143,7 @@ export { promptClient } from "./prompts";
 export { templateClient } from "./templates";
 export { proposalClient } from "./proposals";
 export { importClient } from "./import";
+export { siteworksClient } from "./siteworks";
 export { helpClient, helpStreamClient } from "./help";
 export { capacitorClient } from "./capacitor";
 export { contextClient } from "./context";
@@ -565,6 +567,7 @@ import { promptClient } from "./prompts";
 import { templateClient } from "./templates";
 import { proposalClient } from "./proposals";
 import { importClient } from "./import";
+import { siteworksClient } from "./siteworks";
 import { helpClient, helpStreamClient } from "./help";
 import { capacitorClient } from "./capacitor";
 import { contextClient } from "./context";
@@ -653,6 +656,7 @@ export const ipc = {
   template: templateClient,
   proposal: proposalClient,
   import: importClient,
+  siteworks: siteworksClient,
   help: helpClient,
   capacitor: capacitorClient,
   context: contextClient,
