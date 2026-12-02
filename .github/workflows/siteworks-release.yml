@@ -2,7 +2,10 @@
 # Public repo + standard GitHub-hosted runners = no Actions charge.
 name: Siteworks Desktop release
 
+# Runs when a tag like siteworks-v1.2.3 is pushed (or by hand from the Actions tab).
 on:
+  push:
+    tags: ["siteworks-v*"]
   workflow_dispatch:
 
 permissions:
@@ -80,7 +83,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(node -p "require('./package.json').version")
-          TAG="siteworks-v${VERSION}-${GITHUB_RUN_NUMBER}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then TAG="${GITHUB_REF_NAME}"; else TAG="siteworks-v${VERSION}-${GITHUB_RUN_NUMBER}"; fi
           mkdir -p upload
           # Flatten and give every file a unique, readable name.
           find dist-artifacts -type f | while read -r f; do
