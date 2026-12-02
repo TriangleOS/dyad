@@ -53,6 +53,8 @@ jobs:
       - name: Make installers (unsigned)
         run: npm run make
         env:
+          # The macOS runner ran out of the default Node heap while bundling.
+          NODE_OPTIONS: --max-old-space-size=6144
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
