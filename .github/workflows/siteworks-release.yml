@@ -96,6 +96,12 @@ jobs:
             [ "$base" = "RELEASES" ] && base="RELEASES-${os}"
             cp "$f" "upload/Siteworks-Desktop-${os}-${base}"
           done
+          # Fixed names, so /releases/latest/download/<name> always points at the newest build.
+          stable() { f=$(ls upload/$1 2>/dev/null | head -1); [ -n "$f" ] && cp "$f" "upload/$2" || echo "missing $1"; }
+          stable 'Siteworks-Desktop-windows-*Setup.exe' Siteworks-Desktop-Windows-Setup.exe
+          stable 'Siteworks-Desktop-macos-*.zip' Siteworks-Desktop-macOS.zip
+          stable 'Siteworks-Desktop-linux-*.AppImage' Siteworks-Desktop-Linux.AppImage
+          stable 'Siteworks-Desktop-linux-*.deb' Siteworks-Desktop-Linux.deb
           cat > notes.md <<'NOTES'
           Siteworks Desktop, TriangleOS's build of Dyad with the Siteworks quick-site form and Export for Plesk.
 

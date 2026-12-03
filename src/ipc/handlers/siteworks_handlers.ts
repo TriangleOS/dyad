@@ -14,6 +14,8 @@ import {
   pleskExportFolderName,
   pleskInstructions,
 } from "@/siteworks/quick_site";
+import { townFrom } from "@/siteworks/industry";
+import { researchIndustry } from "@/siteworks/research";
 
 /** Static build output folders, in the order common app templates use them. */
 const BUILD_DIRS = ["dist", "out", "build"];
@@ -32,6 +34,12 @@ async function findBuildDir(appPath: string): Promise<string | null> {
 }
 
 export function registerSiteworksHandlers() {
+  createTypedHandler(
+    siteworksContracts.researchIndustry,
+    async (_, { industry, address }) =>
+      researchIndustry(industry, townFrom(address)),
+  );
+
   createTypedHandler(
     siteworksContracts.exportForPlesk,
     async (_, { appId }) => {
