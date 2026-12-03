@@ -15,7 +15,9 @@ import {
   pleskInstructions,
 } from "@/siteworks/quick_site";
 import { townFrom } from "@/siteworks/industry";
-import { researchIndustry } from "@/siteworks/research";
+import { researchCompetitors } from "@/siteworks/research";
+import { aggregate, type LayoutNorms } from "@/siteworks/benchmark";
+import { probeLayout } from "@/siteworks/layout_probe";
 
 /** Static build output folders, in the order common app templates use them. */
 const BUILD_DIRS = ["dist", "out", "build"];
@@ -36,8 +38,23 @@ async function findBuildDir(appPath: string): Promise<string | null> {
 export function registerSiteworksHandlers() {
   createTypedHandler(
     siteworksContracts.researchIndustry,
-    async (_, { industry, address }) =>
-      researchIndustry(industry, townFrom(address)),
+    async (_, { industry, address, services }) => {
+      const found = await researchCompetitors(
+        industry,
+        townFrom(address),
+        services,
+        { delayMs: 800 },
+      );
+      const layouts: LayoutNorms[] = [];
+      for (const url of found.sources) {
+        const norms = await probeLayout(url);
+        if (norms) layouts.push(norms);
+      }
+      return {
+        sources: found.sources,
+        patterns: aggregate(found.pages, layouts),
+      };
+    },
   );
 
   createTypedHandler(

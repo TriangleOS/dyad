@@ -1,6 +1,6 @@
 // Siteworks Desktop: the quick-site form and the Plesk export share these pure helpers.
 import { describeHero, heroBrief } from "./industry";
-import type { IndustryResearch } from "./research";
+import { describePatterns, type MarketPatterns } from "./benchmark";
 
 export interface QuickSiteDetails {
   industry: string;
@@ -27,8 +27,8 @@ export function quickSiteMissing(d: QuickSiteDetails): string[] {
 export interface QuickSiteOptions {
   /** Services the person confirmed this business offers. */
   services: string[];
-  /** Structure seen on the top-ranking site in the trade, if any. */
-  research?: IndustryResearch | null;
+  /** Anonymised patterns from the top organic sites in the trade, if any. */
+  patterns?: MarketPatterns | null;
   /** Makes each build's hero different; a random value per build. */
   nonce: string;
 }
@@ -83,15 +83,7 @@ export function buildQuickSitePrompt(
     clean(d.name),
   );
   const pages = pagePlan(o.services);
-  const r = o.research;
-  const study =
-    r && r.source && (r.pages.length || r.headings.length)
-      ? `
-How the top-ranking ${clean(d.industry)} website (${r.source}) is organised. Use this only as a guide to structure and to what customers look for. Do not copy its wording, layout, images or branding, and don't mention it:
-- Menu: ${r.pages.join(" · ") || "n/a"}
-- Section headings: ${r.headings.join(" · ") || "n/a"}
-`
-      : "";
+  const study = describePatterns(o.patterns, clean(d.industry));
   return `Build a complete, multi-page marketing website for this local business. It should look like a well-funded agency designed it for this brand alone.
 
 Business facts (the only facts you may use):
@@ -100,7 +92,7 @@ ${facts.map((f) => `- ${f}`).join("\n")}
 Hero, designed for this brand only. This is the most important part of the site, so make it striking and unlike a template:
 ${hero}
 The hero fills the first screen, states what ${clean(d.name)} does in plain words, and has one primary call to action (call or get a quote) and one secondary one.
-${study}
+${study ? `\n${study}\n` : ""}
 Pages (use React Router with these exact paths, a shared header with every page in the menu, a mobile menu, and a shared footer):
 ${pages.map((p) => `- ${p.path}: ${p.title}`).join("\n")}
 

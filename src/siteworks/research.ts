@@ -1,47 +1,52 @@
-// Siteworks Desktop: looks at the top-ranking local website for an industry to learn how
-// the best sites in that trade are structured (page names and service headings only).
-// No text, images or design are copied: only short labels are kept, and they are used as
-// structure hints. One light, identified request per site, and robots.txt is respected.
+// Siteworks competitor research (shared with metarial src/lib/sitework/research.ts; keep in step).
+// Finds the first true organic results for an industry (ads, directories and social sites skipped),
+// then reads each homepage for high-level patterns only (benchmark.ts). robots.txt is respected,
+// requests are few, identified and spaced out, and nothing is copied into the build.
 
-export interface IndustryResearch {
-  /** The site that was studied, or null when none could be reached. */
-  source: string | null;
-  /** Page and menu names seen on that site. */
-  pages: string[];
-  /** Service and section headings seen on that site. */
-  headings: string[];
+import { analyseHtml, decodeEntities, type PageBenchmark } from "./benchmark";
+
+export interface CompetitorResearch {
+  /** The sites studied, best ranked first. */
+  sources: string[];
+  pages: PageBenchmark[];
 }
 
 const UA =
-  "SiteworksDesktop/1.0 (+https://web.metarial.xyz/siteworks; one-off structure check)";
+  "SiteworksResearch/1.0 (+https://web.metarial.xyz/siteworks; market-pattern benchmark)";
 
-/** Directories, marketplaces and social sites: not a trade's own website. */
+/** Directories, marketplaces and social sites: not a business's own website. */
 const SKIP =
-  /(^|\.)(yell|checkatrade|trustatrader|mybuilder|ratedpeople|bark|thomsonlocal|192|freeindex|yelp|tripadvisor|facebook|instagram|linkedin|twitter|x|tiktok|youtube|wikipedia|gov|nhs|google|bing|duckduckgo|amazon|ebay|gumtree|which|trustpilot|houzz|indeed|reddit|quora)\.[a-z.]+$/i;
+  /(^|\.)(yell|checkatrade|trustatrader|mybuilder|ratedpeople|bark|thomsonlocal|192|freeindex|yelp|tripadvisor|facebook|instagram|linkedin|twitter|x|tiktok|youtube|pinterest|wikipedia|gov|nhs|google|bing|duckduckgo|amazon|ebay|gumtree|which|trustpilot|houzz|indeed|reddit|quora|scoot|cylex|hotfrog|nextdoor)\.[a-z.]+$/i;
 
-export function decodeEntities(s: string): string {
-  return s
-    .replace(/&amp;/g, "&")
-    .replace(/&#39;|&#x27;|&apos;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&nbsp;/g, " ")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
+/** Commercial-intent queries, as in the competitor-analysis rule. */
+export function buildQueries(
+  industry: string,
+  town: string,
+  services: string[] = [],
+): string[] {
+  const where = town ? ` ${town}` : "";
+  const main = services[0] ?? industry;
+  return [
+    ...new Set(
+      [
+        `${industry}${where}`,
+        `${main}${where}`,
+        `best ${industry}${where}`,
+      ].map((q) => q.trim()),
+    ),
+  ];
 }
 
-const textOf = (html: string) =>
-  decodeEntities(html.replace(/<[^>]+>/g, " "))
-    .replace(/\s+/g, " ")
-    .trim();
-
-/** Result URLs from DuckDuckGo's HTML endpoint, directories removed, one per domain. */
+/** Organic result URLs from DuckDuckGo's HTML page: ads removed, directories removed, one per domain. */
 export function parseSearchResults(html: string): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   for (const m of html.matchAll(/class="result__a"[^>]*href="([^"]+)"/g)) {
-    let href = decodeEntities(m[1]);
+    let href = decodeEntities(m[1] ?? "");
+    // Ads link through y.js with ad parameters; skip them.
+    if (/\/y\.js\?|ad_domain=|ad_provider=/.test(href)) continue;
     const uddg = /[?&]uddg=([^&]+)/.exec(href);
-    if (uddg) href = decodeURIComponent(uddg[1]);
+    if (uddg) href = decodeURIComponent(uddg[1] ?? "");
     if (href.startsWith("//")) href = `https:${href}`;
     let url: URL;
     try {
@@ -58,68 +63,29 @@ export function parseSearchResults(html: string): string[] {
   return out;
 }
 
-const keepLabel = (s: string) =>
-  s.length >= 3 &&
-  s.length <= 40 &&
-  !/^(home|menu|close|search|skip to content|read more|learn more|click here|call( us)?( now)?|cookie|privacy|terms|login|log in|sign in|×|\d+)$/i.test(
-    s,
-  ) &&
-  !/[@{}<>|]|\d{5,}|https?:/.test(s);
-
-const uniq = (list: string[], max: number) => {
-  const seen = new Set<string>();
-  return list
-    .filter((s) => {
-      const k = s.toLowerCase();
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    })
-    .slice(0, max);
-};
-
-/** Menu labels and h2/h3 headings from a homepage: short labels only. */
-export function parseStructure(html: string): {
-  pages: string[];
-  headings: string[];
-} {
-  const navHtml =
-    [...html.matchAll(/<nav[\s\S]*?<\/nav>/gi)].map((m) => m[0]).join(" ") ||
-    html.slice(0, 20000);
-  const pages = uniq(
-    [...navHtml.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)]
-      .map((m) => textOf(m[1]))
-      .filter(keepLabel),
-    14,
-  );
-  const headings = uniq(
-    [...html.matchAll(/<h[23]\b[^>]*>([\s\S]*?)<\/h[23]>/gi)]
-      .map((m) => textOf(m[1]))
-      .filter(keepLabel),
-    16,
-  );
-  return { pages, headings };
-}
-
-/** True when robots.txt disallows everyone from the homepage. */
+/** True when robots.txt disallows everyone (or us) from the homepage. */
 export function robotsBlocksHome(robots: string): boolean {
   let applies = false;
   for (const raw of robots.split(/\r?\n/)) {
     const line = raw.replace(/#.*/, "").trim();
     const [k, ...rest] = line.split(":");
     const v = rest.join(":").trim();
-    if (/^user-agent$/i.test(k)) applies = v === "*" || /siteworks/i.test(v);
-    else if (applies && /^disallow$/i.test(k) && v === "/") return true;
+    if (/^user-agent$/i.test(k ?? ""))
+      applies = v === "*" || /siteworks/i.test(v);
+    else if (applies && /^disallow$/i.test(k ?? "") && v === "/") return true;
   }
   return false;
 }
 
-type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
+export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
+/** Returns ranked organic URLs for a query, or null to fall back to the built-in search. */
+export type Searcher = (query: string) => Promise<string[] | null>;
 
-async function getText(
+export async function getText(
   fetcher: Fetcher,
   url: string,
   ms: number,
+  max = 400_000,
 ): Promise<string | null> {
   try {
     const res = await fetcher(url, {
@@ -128,38 +94,81 @@ async function getText(
       signal: AbortSignal.timeout(ms),
     });
     if (!res.ok) return null;
-    return (await res.text()).slice(0, 600_000);
+    return (await res.text()).slice(0, max);
   } catch {
     return null;
   }
 }
 
-/** Finds the first-ranking trade website for the industry near the address and reads its structure. */
-export async function researchIndustry(
-  industry: string,
-  town: string,
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Google Programmable Search (free daily allowance) when keys are supplied; organic results only. */
+export function googleSearcher(
+  key: string,
+  cx: string,
   fetcher: Fetcher = fetch,
-): Promise<IndustryResearch> {
-  const empty: IndustryResearch = { source: null, pages: [], headings: [] };
-  const queries = [`${industry} ${town}`.trim(), industry.trim()].filter(
-    (q, i, all) => q && all.indexOf(q) === i,
-  );
-  for (const q of queries) {
-    const html = await getText(
+): Searcher {
+  return async (q) => {
+    const text = await getText(
       fetcher,
-      `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}&kl=uk-en`,
+      `https://www.googleapis.com/customsearch/v1?key=${encodeURIComponent(key)}&cx=${encodeURIComponent(cx)}&gl=uk&num=10&q=${encodeURIComponent(q)}`,
       10_000,
     );
-    if (!html) continue;
-    for (const site of parseSearchResults(html).slice(0, 3)) {
-      const robots = await getText(fetcher, `${site}robots.txt`, 5_000);
-      if (robots && robotsBlocksHome(robots)) continue;
-      const home = await getText(fetcher, site, 10_000);
-      if (!home) continue;
-      const found = parseStructure(home);
-      if (found.pages.length + found.headings.length >= 4)
-        return { source: site, ...found };
+    if (!text) return null;
+    try {
+      const items =
+        (JSON.parse(text) as { items?: { link?: string }[] }).items ?? [];
+      return parseSearchResults(
+        items
+          .map((i) => `<a class="result__a" href="${i.link ?? ""}">`)
+          .join(""),
+      );
+    } catch {
+      return null;
     }
+  };
+}
+
+/** Finds and reads the top organic sites for the industry (up to `limit`). */
+export async function researchCompetitors(
+  industry: string,
+  town: string,
+  services: string[] = [],
+  o: {
+    fetcher?: Fetcher;
+    searcher?: Searcher;
+    limit?: number;
+    delayMs?: number;
+  } = {},
+): Promise<CompetitorResearch> {
+  const fetcher = o.fetcher ?? fetch;
+  const limit = o.limit ?? 3;
+  const ranked: string[] = [];
+  for (const q of buildQueries(industry, town, services)) {
+    let found = o.searcher ? await o.searcher(q) : null;
+    if (!found) {
+      const html = await getText(
+        fetcher,
+        `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}&kl=uk-en`,
+        10_000,
+      );
+      found = html ? parseSearchResults(html) : [];
+    }
+    for (const site of found) if (!ranked.includes(site)) ranked.push(site);
+    if (ranked.length >= limit * 3) break;
   }
-  return empty;
+  const result: CompetitorResearch = { sources: [], pages: [] };
+  for (const site of ranked) {
+    if (result.pages.length >= limit) break;
+    const robots = await getText(fetcher, `${site}robots.txt`, 5_000, 50_000);
+    if (robots && robotsBlocksHome(robots)) continue;
+    const home = await getText(fetcher, site, 10_000);
+    if (!home) continue;
+    const page = analyseHtml(site, home);
+    if (page.nav.length + page.sections.length < 3) continue;
+    result.sources.push(site);
+    result.pages.push(page);
+    if (o.delayMs) await pause(o.delayMs);
+  }
+  return result;
 }

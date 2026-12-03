@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { aggregate, analyseHtml } from "./benchmark";
 import {
   PLESK_HTACCESS,
   buildQuickSitePrompt,
@@ -32,11 +33,12 @@ describe("Siteworks quick site", () => {
   it("builds a multi-page prompt with only the supplied facts and a hero brief", () => {
     const prompt = buildQuickSitePrompt(details, {
       services: ["Boiler servicing and repair", "Emergency plumbing"],
-      research: {
-        source: "https://top.example/",
-        pages: ["Boilers", "Bathrooms"],
-        headings: ["Why choose us"],
-      },
+      patterns: aggregate([
+        analyseHtml(
+          "https://top.example/",
+          "<nav><a href='/b'>Boilers</a><a href='/x'>Bathrooms</a></nav><h2>Why choose us</h2>",
+        ),
+      ]),
       nonce: "a",
     });
     expect(prompt).toContain("- Company name: Smith & Sons Plumbing");
@@ -46,8 +48,9 @@ describe("Siteworks quick site", () => {
     expect(prompt).toContain(
       "- /services/boiler-servicing-and-repair: Boiler servicing and repair",
     );
-    expect(prompt).toContain("https://top.example/");
-    expect(prompt).toContain("Do not copy its wording");
+    expect(prompt).not.toContain("top.example");
+    expect(prompt).toContain("Pages most leaders have: Boilers · Bathrooms");
+    expect(prompt).toContain("COMPETITOR ANALYSIS RULE");
     expect(prompt).toContain("based in Leeds");
     expect(prompt).toContain("npm run build");
   });

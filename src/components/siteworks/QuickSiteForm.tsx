@@ -9,7 +9,7 @@ import {
   type QuickSiteDetails,
 } from "@/siteworks/quick_site";
 import { industryProfile } from "@/siteworks/industry";
-import type { IndustryResearch } from "@/siteworks/research";
+import type { MarketPatterns } from "@/siteworks/benchmark";
 
 const FIELDS: {
   key: keyof QuickSiteDetails;
@@ -51,7 +51,10 @@ export function QuickSiteForm({
     address: "",
   });
   const [researching, setResearching] = useState(false);
-  const [research, setResearch] = useState<IndustryResearch | null>(null);
+  const [research, setResearch] = useState<{
+    sources: string[];
+    patterns: MarketPatterns;
+  } | null>(null);
   const [options, setOptions] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const [extra, setExtra] = useState("");
@@ -67,6 +70,7 @@ export function QuickSiteForm({
       const r = await ipc.siteworks.researchIndustry({
         industry: details.industry.trim(),
         address: details.address.trim(),
+        services: base,
       });
       setResearch(r);
     } catch {
@@ -117,7 +121,7 @@ export function QuickSiteForm({
           onBuild(
             buildQuickSitePrompt(details, {
               services: chosen,
-              research,
+              patterns: research?.patterns,
               nonce: newNonce(),
             }),
           );
@@ -208,13 +212,18 @@ export function QuickSiteForm({
           <div className="mt-3 rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">
             {researching ? (
               <span className="flex items-center gap-2">
-                <Loader2 className="h-3 w-3 animate-spin" /> Studying the
-                top-ranking {details.industry} website for structure…
+                <Loader2 className="h-3 w-3 animate-spin" /> Benchmarking the
+                top organic
+                {details.industry} websites…
               </span>
-            ) : research?.source ? (
+            ) : research?.sources.length ? (
               <span>
-                Structure guide: {research.source} (page and section names only,
-                nothing copied).
+                Benchmarked the top {research.sources.length} organic{" "}
+                {details.industry} sites for page types, sections, calls to
+                action, trust signals, SEO and layout norms. Nothing is copied:
+                colours, fonts, wording and layout are designed fresh.
+                {research.patterns.commonPages.length > 0 &&
+                  ` Leaders' pages: ${research.patterns.commonPages.slice(0, 6).join(", ")}.`}
               </span>
             ) : (
               <span>

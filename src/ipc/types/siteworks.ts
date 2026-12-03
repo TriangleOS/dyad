@@ -10,11 +10,33 @@ export const ExportForPleskResultSchema = z.object({
 export const ResearchIndustryParamsSchema = z.object({
   industry: z.string().min(1).max(100),
   address: z.string().max(300),
+  services: z.array(z.string().max(80)).max(20).default([]),
+});
+const LayoutNormsSchema = z.object({
+  contentWidth: z.number(),
+  bodyFontPx: z.number(),
+  h1Px: z.number(),
+  scaleRatio: z.number(),
+  spacingUnit: z.number(),
+  buttonRadius: z.number(),
+  sectionCount: z.number(),
+  stickyHeader: z.boolean(),
 });
 export const ResearchIndustryResultSchema = z.object({
-  source: z.string().nullable(),
-  pages: z.array(z.string()),
-  headings: z.array(z.string()),
+  sources: z.array(z.string()),
+  patterns: z.object({
+    siteCount: z.number(),
+    commonPages: z.array(z.string()),
+    commonSections: z.array(z.string()),
+    ctaKinds: z.array(z.string()),
+    trustKinds: z.array(z.string()),
+    schemaTypes: z.array(z.string()),
+    avgTitleLength: z.number(),
+    avgMetaLength: z.number(),
+    avgWords: z.number(),
+    gaps: z.array(z.string()),
+    layout: LayoutNormsSchema.nullable(),
+  }),
 });
 
 export type ExportForPleskResult = z.infer<typeof ExportForPleskResultSchema>;
