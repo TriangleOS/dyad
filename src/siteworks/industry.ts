@@ -384,6 +384,13 @@ const LAYOUTS = [
   "editorial: magazine-style asymmetric grid, oversized numbers or a pull quote of the brand's promise, lots of whitespace",
   "map-inspired: abstract street lines drawn from the town name as a backdrop, with a pin marking the business",
   "marquee: the services scroll in a slow, oversized marquee band beneath a short, confident headline",
+  // General trend styles (named styles only, no particular designer's work).
+  "bento grid: the hero as a grid of rounded tiles of different sizes, the largest holding the headline, others holding the motif, the town and the call to action",
+  "kinetic type: the headline built from stacked lines of mixed weights and sizes, one word in an outline style, with a slow reveal",
+  "aurora gradient: soft, blurred colour blobs moving behind frosted-glass panels that carry the headline and calls to action",
+  "grain and serif: an oversized editorial serif over a warm, subtly grainy colour field, with a thin ruled frame",
+  "neo-brutalist: thick borders, hard offset shadows, a flat bold palette and chunky buttons, confident and playful",
+  "scroll story: the hero motif assembles itself as the visitor scrolls, then pins briefly before the services",
 ] as const;
 
 const TYPE_PAIRS = [
