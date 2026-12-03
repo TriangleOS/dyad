@@ -6,6 +6,8 @@ name: Siteworks Desktop release
 on:
   push:
     tags: ["siteworks-v*"]
+    # Pushing to this branch publishes a new release too.
+    branches: ["siteworks-release"]
   workflow_dispatch:
 
 permissions:
@@ -22,7 +24,7 @@ jobs:
       matrix:
         os:
           - { name: "windows", image: "windows-2022" }
-          - { name: "macos", image: "macos-latest" }
+          - { name: "macos", image: "macos-26-intel" }
           - { name: "linux", image: "ubuntu-22.04" }
     runs-on: ${{ matrix.os.image }}
     timeout-minutes: 90
@@ -51,6 +53,8 @@ jobs:
       - name: Make installers (unsigned)
         run: npm run make
         env:
+          # The macOS runner ran out of the default Node heap while bundling.
+          NODE_OPTIONS: --max-old-space-size=6144
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
@@ -92,6 +96,12 @@ jobs:
             [ "$base" = "RELEASES" ] && base="RELEASES-${os}"
             cp "$f" "upload/Siteworks-Desktop-${os}-${base}"
           done
+          # Fixed names, so /releases/latest/download/<name> always points at the newest build.
+          stable() { f=$(ls upload/$1 2>/dev/null | head -1); [ -n "$f" ] && cp "$f" "upload/$2" || echo "missing $1"; }
+          stable 'Siteworks-Desktop-windows-*Setup.exe' Siteworks-Desktop-Windows-Setup.exe
+          stable 'Siteworks-Desktop-macos-*.zip' Siteworks-Desktop-macOS.zip
+          stable 'Siteworks-Desktop-linux-*.AppImage' Siteworks-Desktop-Linux.AppImage
+          stable 'Siteworks-Desktop-linux-*.deb' Siteworks-Desktop-Linux.deb
           cat > notes.md <<'NOTES'
           Siteworks Desktop, TriangleOS's build of Dyad with the Siteworks quick-site form and Export for Plesk.
 

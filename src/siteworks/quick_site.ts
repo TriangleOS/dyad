@@ -1,4 +1,6 @@
 // Siteworks Desktop: the quick-site form and the Plesk export share these pure helpers.
+import { describeHero, heroBrief } from "./industry";
+import { describePatterns, type MarketPatterns } from "./benchmark";
 
 export interface QuickSiteDetails {
   industry: string;
@@ -22,8 +24,43 @@ export function quickSiteMissing(d: QuickSiteDetails): string[] {
   return missing;
 }
 
-/** The first prompt for a new app: the business's details plus the Siteworks build rules. */
-export function buildQuickSitePrompt(d: QuickSiteDetails): string {
+export interface QuickSiteOptions {
+  /** Services the person confirmed this business offers. */
+  services: string[];
+  /** Anonymised patterns from the top organic sites in the trade, if any. */
+  patterns?: MarketPatterns | null;
+  /** Makes each build's hero different; a random value per build. */
+  nonce: string;
+}
+
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** Home, Services, one page per service (up to 6), About and Contact: always 5 pages or more. */
+export function pagePlan(
+  services: string[],
+): { path: string; title: string }[] {
+  const own = services
+    .slice(0, 6)
+    .map((s) => ({ path: `/services/${slugify(s)}`, title: s }));
+  return [
+    { path: "/", title: "Home" },
+    { path: "/services", title: "Services" },
+    ...own,
+    { path: "/about", title: "About" },
+    { path: "/contact", title: "Contact" },
+  ];
+}
+
+/** The first prompt for a new app: the business's details, a unique hero brief, the page plan and the build rules. */
+export function buildQuickSitePrompt(
+  d: QuickSiteDetails,
+  o: QuickSiteOptions,
+): string {
   const facts = [
     `Industry: ${clean(d.industry)}`,
     `Company name: ${clean(d.name)}`,
@@ -32,19 +69,47 @@ export function buildQuickSitePrompt(d: QuickSiteDetails): string {
     clean(d.email) && `Email: ${clean(d.email)}`,
     clean(d.website) && `Existing website: ${clean(d.website)}`,
     clean(d.notes) && `Notes from the owner: ${clean(d.notes)}`,
+    o.services.length && `Services offered: ${o.services.join("; ")}`,
   ].filter(Boolean);
-  return `Build a polished, one-page marketing website for this local business.
+  const hero = describeHero(
+    heroBrief(
+      {
+        name: clean(d.name),
+        address: clean(d.address),
+        industry: clean(d.industry),
+      },
+      o.nonce,
+    ),
+    clean(d.name),
+  );
+  const pages = pagePlan(o.services);
+  const study = describePatterns(o.patterns, clean(d.industry));
+  return `Build a complete, multi-page marketing website for this local business. It should look like a well-funded agency designed it for this brand alone.
 
 Business facts (the only facts you may use):
 ${facts.map((f) => `- ${f}`).join("\n")}
 
+Hero, designed for this brand only. This is the most important part of the site, so make it striking and unlike a template:
+${hero}
+The hero fills the first screen, states what ${clean(d.name)} does in plain words, and has one primary call to action (call or get a quote) and one secondary one.
+${study ? `\n${study}\n` : ""}
+Pages (use React Router with these exact paths, a shared header with every page in the menu, a mobile menu, and a shared footer):
+${pages.map((p) => `- ${p.path}: ${p.title}`).join("\n")}
+
+What each page needs:
+- Home: the hero, a services overview linking to each service page, why choose us (built only from the facts), a short how-it-works process, and a contact call to action.
+- Services: every service as a card linking to its page.
+- Each service page: its own smaller hero in the same art direction, what the service involves, the typical steps, the common problems it solves, related services, and a call to action. Write general, accurate explanations of the service itself.
+- About: the business, its location and its approach, using only the facts. No invented history, team or numbers.
+- Contact: phone (tel: link), email (mailto: link), the address with an embedded OpenStreetMap or a "Get directions" link to Google Maps, and a contact form that opens the visitor's email app (mailto:). No backend.
+
 Rules:
-- Use only the facts above. Do not invent reviews, ratings, prices, awards, years in business, staff names, certifications or areas served. Where a fact is missing, leave that section out.
-- Start with a full-bleed hero: the company name, what they do, and a clear call to action. Without photos, use a CSS gradient or pattern, not stock images.
-- Make the phone number a tel: link and the email a mailto: link. Show the address with a "Get directions" link to Google Maps.
-- Pick a distinctive art direction for a ${clean(d.industry) || "local"} business: a considered colour palette, a Google Fonts pairing and generous spacing. Avoid a generic template look.
-- Mobile first, WCAG 2.2 AA contrast, one h1, headings in order, 44px tap targets, alt text on every image.
-- Add a page title and meta description. Keep it a static site that builds with "npm run build" to plain files, with no server code, database or login.`;
+- Use only the facts above. Never invent reviews, ratings, testimonials, prices, guarantees, awards, accreditations, years in business, staff names or areas served. Where a fact is missing, leave it out.
+- No stock photos. Use CSS and inline SVG illustration in the hero's style.
+- Consistent design system: the hero's palette and fonts on every page, generous spacing, one clear visual rhythm.
+- Mobile first, WCAG 2.2 AA contrast, one h1 per page, headings in order, 44px tap targets, visible focus states, alt text on every image.
+- SEO: a unique title and meta description per page (set them in a small hook), descriptive link text, and LocalBusiness JSON-LD on the home page built from the facts.
+- Keep it a static site that builds with "npm run build" to plain files: no server code, database or login.`;
 }
 
 /** Apache rules for Plesk: single-page routing, compression and caching. */
